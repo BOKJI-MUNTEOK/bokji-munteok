@@ -73,7 +73,8 @@ class TestLiveCatalogApp(unittest.TestCase):
         at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30).run()
         self.assertFalse(at.exception, at.exception)
         self.assertTrue(any("10/73건" in c.value for c in at.caption))
-        self.assertTrue(any("00·06·12·18시" in c.value for c in at.caption))
+        self.assertTrue(any("마지막으로 저장한 자료" in c.value for c in at.caption))
+        self.assertFalse(any("자동 갱신" in c.value for c in at.caption))
         self.api.refresh_status.assert_not_called()
         self.api.start_refresh.assert_not_called()
 
@@ -87,7 +88,7 @@ class TestLiveCatalogApp(unittest.TestCase):
         at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30).run()
         self.assertFalse(at.error, at.error)
         self.assertFalse(at.exception, at.exception)
-        self.assertTrue(any("자동 수집" in i.value for i in at.info))
+        self.assertTrue(any("아직 저장된" in i.value for i in at.info))
 
     def test_repeated_page_render_uses_cached_catalog_without_status_query(self):
         from streamlit.testing.v1 import AppTest
@@ -133,7 +134,7 @@ class TestLiveCatalogApp(unittest.TestCase):
         script = f"import runpy\napp = runpy.run_path({str(ROOT / 'app.py')!r})\napp['analysis']()"
         at = AppTest.from_string(script, default_timeout=30).run()
         self.assertFalse(at.exception, at.exception)
-        self.assertTrue(any("자동 수집" in i.value for i in at.info))
+        self.assertTrue(any("아직 저장된" in i.value for i in at.info))
 
     def test_detail_click_loads_real_fields_and_calculates_score(self):
         from streamlit.testing.v1 import AppTest
