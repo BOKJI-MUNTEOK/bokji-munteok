@@ -7,7 +7,7 @@
 > - 시연 영상: https://youtu.be/0btVZg8UhJk
 > - 발표자료: [PDF로 보기](docs/presentation/final-presentation.pdf) · [PPT 원본](docs/presentation/final-presentation.pptx) · 계획서: [docs/project-plan.md](docs/project-plan.md)
 >
-> 한국사회보장정보원 복지서비스 API의 전체 목록(5,298건, 2026-11-22 집계)을 MongoDB에 저장하고 필요할 때 갱신합니다. 복지마다 신청 부담을 문턱 점수로 계산하고, AI 상담·쉬운 설명·신청서 자동 작성으로 신청 준비를 돕습니다.
+> 한국사회보장정보원 복지서비스 API의 전체 목록(5,298건, 2026-11-22 집계)을 MongoDB에 저장했습니다. 복지마다 신청 부담을 문턱 점수로 계산하고, AI 상담·쉬운 설명·신청서 자동 작성으로 신청 준비를 돕습니다.
 
 ## 목차
 
@@ -224,6 +224,9 @@ python src/sample_report.py  # API 키·DB·유료 AI 호출 없이 결과 재�
 - Vercel 배포 주소: https://bokji-munteok.vercel.app
 - Streamlit 배포 주소: https://bokji-munteok.streamlit.app
 - 두 사이트는 같은 저장소의 `main`을 사용합니다. Vercel은 테스트 통과 후 Docker 컨테이너로 배포하고, Streamlit Community Cloud는 기존 연결을 통해 `app.py`를 실행합니다. [Vercel 배포 안내](docs/vercel-deployment.md)
+
+> **데이터 갱신 안내**
+> 프로젝트가 종료되어 매일 00시·06시·12시·18시(한국시간)에 진행하던 복지 데이터 자동 갱신을 중단했습니다. 두 사이트는 MongoDB에 마지막으로 저장된 자료를 보여 줍니다. 필요한 경우 관리자가 [직접 갱신](#복지-데이터-수동-갱신)할 수 있습니다.
 
 ### Streamlit Community Cloud에 올리기
 
