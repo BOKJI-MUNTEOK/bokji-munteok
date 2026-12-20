@@ -3,11 +3,11 @@
 빅데이터실습[YC] 기말 데이터분석 프로젝트 저장소입니다.
 
 > **최종 제출본 (2026-11-24 기말 발표 기준)**
-> - 서비스: https://bokji-munteok.streamlit.app
+> - 서비스: [Vercel](https://bokji-munteok.vercel.app) · [Streamlit](https://bokji-munteok.streamlit.app)
 > - 시연 영상: https://youtu.be/0btVZg8UhJk
 > - 발표자료: [PDF로 보기](docs/presentation/final-presentation.pdf) · [PPT 원본](docs/presentation/final-presentation.pptx) · 계획서: [docs/project-plan.md](docs/project-plan.md)
 >
-> 한국사회보장정보원 복지서비스 API의 전체 목록(5,298건, 2026-11-22 집계)을 MongoDB에 저장해 하루 네 번 갱신합니다. 복지마다 신청 부담을 문턱 점수로 계산하고, AI 상담·쉬운 설명·신청서 자동 작성으로 신청 준비를 돕습니다.
+> 한국사회보장정보원 복지서비스 API의 전체 목록(5,298건, 2026-11-22 집계)을 MongoDB에 저장하고 필요할 때 갱신합니다. 복지마다 신청 부담을 문턱 점수로 계산하고, AI 상담·쉬운 설명·신청서 자동 작성으로 신청 준비를 돕습니다.
 
 ## 목차
 
@@ -65,7 +65,7 @@
     </tr>
     <tr>
       <td nowrap>상세 조회</td>
-      <td>미수집·변경된 서비스의 지원대상·선정기준·지원내용·신청방법·첨부 서식을 자동 수집하고 기존 규칙의 분석 결과를 MongoDB에 저장</td>
+      <td>미수집·변경된 서비스의 지원대상·선정기준·지원내용·신청방법·첨부 서식을 수집하고 기존 규칙의 분석 결과를 MongoDB에 저장</td>
     </tr>
     <tr>
       <td nowrap>데이터 저장</td>
@@ -73,18 +73,18 @@
     </tr>
     <tr>
       <td nowrap>갱신 기준</td>
-      <td>매일 한국시간 00·06·12·18시 전체 목록 비교. 추가·변경·삭제를 반영하고 하루 호출 한도 안에서 미수집 상세를 이어받음</td>
+      <td>관리자가 수집을 실행하면 전체 목록을 비교해 추가·변경·삭제를 반영하고 일일 호출 한도 안에서 미수집 상세를 이어받음</td>
     </tr>
   </tbody>
 </table>
 
 조회한 목록 전체에서 검색·지역·대상 필터를 적용하고, 화면에는 24건씩 나눠 보여 줍니다. 상세를 받기 전에는 **‘상세 확인 전’**으로 표시하고 점수를 만들지 않습니다. 신청 난이도 필터·점수 정렬·분석 통계는 **상세 조회가 끝난 서비스만** 기준으로 하며, 전체 서비스의 난이도 순위·통계를 의미하지 않습니다. 태그로 찾은 서비스도 세부 지원 조건은 상세 안내와 담당 기관에서 확인해야 합니다.
 
-목록·상세·규칙 분석 결과·호출 사용량·진행 상태를 MongoDB Atlas에 저장하므로 서버 재시작·재배포 후에도 유지합니다. GitHub Actions가 **매일 한국시간 00시·06시·12시·18시**에 자동 갱신하며, 접속자가 없거나 개인 PC를 꺼도 실행합니다. 웹은 저장 자료와 캐시를 읽고, 접속 시 수집 시작과 30초 진행 상태 반복 조회는 하지 않습니다. 작업이 중단되면 다음 예약 실행에서 이어받고, 오류가 나도 마지막 정상 자료를 유지하며 샘플로 대체하지 않습니다.
+목록·상세·규칙 분석 결과·호출 사용량·진행 상태는 MongoDB Atlas에 저장합니다. Vercel과 Streamlit은 같은 DB에서 마지막 정상 저장본을 읽습니다. 웹 접속이나 코드 배포로 복지 데이터를 수집하지 않습니다. 관리자가 GitHub Actions에서 직접 갱신하며, 수집이 중단되면 다음 실행에서 이어받습니다.
 
 세 개의 서로 다른 승인 키를 기준으로 **중앙 하루 최대 300회·지자체 3,000회**를 사용합니다. 목록·상세·재시도 모두 이 예산에 포함되므로 하루 상세 분석 건수는 이보다 적을 수 있습니다. 각 키의 기본 한도는 중앙 100회·지자체 1,000회이며 제공기관이 먼저 한도 오류를 반환하면 해당 키는 그날 사용을 중단합니다. 여러 방문자·서버의 호출량과 갱신 잠금은 DB에서 공유합니다.
 
-각 예약 실행은 남은 한도 안에서 전체 목록을 다시 비교한 뒤 **새 항목·목록 정보가 변경된 항목·아직 받지 못한 상세만** 호출합니다. 목록이 같으면 기존 상세와 분석을 재사용합니다. 하루 네 번의 작업이 같은 일일 호출 예산을 공유하며, 한도는 한국시간 자정에만 초기화됩니다. 조회수는 변경 비교에서 제외합니다. 전체 페이지가 정상 수신된 경우에만 삭제된 서비스를 화면에서 제외합니다. 지자체는 `lastModYmd`도 비교하지만, **중앙 목록에는 상세 수정일이 없어 목록에 드러나지 않는 본문 변경까지 자동 감지할 수는 없습니다.**
+수집 작업은 남은 한도 안에서 전체 목록을 다시 비교한 뒤 **새 항목·목록 정보가 변경된 항목·아직 받지 못한 상세만** 호출합니다. 목록이 같으면 기존 상세와 분석을 재사용합니다. 같은 날 실행한 작업이 같은 일일 호출 예산을 공유하며, 한도는 한국시간 자정에만 초기화됩니다. 조회수는 변경 비교에서 제외합니다. 전체 페이지가 정상 수신된 경우에만 삭제된 서비스를 화면에서 제외합니다. 지자체는 `lastModYmd`도 비교하지만, **중앙 목록에는 상세 수정일이 없어 목록에 드러나지 않는 본문 변경까지 자동 감지할 수는 없습니다.**
 
 구비서류만 따로 적힌 필드가 없어 신청방법 본문에서 확인되는 서류를 사용하고, 없는 서비스는 ‘서류 정보 없음’으로 표시합니다. 기존 2026-11-10 샘플 50건과 정답표는 테스트·원문 대조용으로 보관합니다. 해당 샘플의 지자체 9/25건·중앙 2/25건에 서류 안내가 있었으며, 이 비율은 현재 전체 API 자료의 통계가 아닙니다.
 
@@ -214,16 +214,16 @@ python src/sample_report.py  # API 키·DB·유료 AI 호출 없이 결과 재�
 
 단계별 진행 상황은 [진행 현황](docs/progress-and-next.md)에 있습니다.
 
-- 데이터 수집: 공식 API 전체 목록 연동, MongoDB 저장·하루 네 번 자동 갱신
+- 데이터 수집: 공식 API 전체 목록 연동, MongoDB 저장 및 수동 증분 갱신
 - 지표 설계: 가중치와 조건 세는 기준 확정(2026-11-22, [가중치 민감도 점검](eval/results/weight_check.md))
 - 검증: 50건 비교 보고서와 방문 필수 규칙 재평가, 전체 5,298건 분석
 - 발표: PPT·시연 영상 완료(2026-11-24 발표)
 
 ## 8. 배포 URL
 
+- Vercel 배포 주소: https://bokji-munteok.vercel.app
 - Streamlit 배포 주소: https://bokji-munteok.streamlit.app
-- 기존 Vercel 배포 주소: https://bokji-munteok.vercel.app (자동 배포 중단)
-- Streamlit Community Cloud에서 이 저장소의 `main`과 `app.py`를 연결해 운영합니다. 연결된 `main`의 코드 변경은 Streamlit에 자동 반영됩니다. Vercel로는 자동 배포하지 않습니다.
+- 두 사이트는 같은 저장소의 `main`을 사용합니다. Vercel은 테스트 통과 후 Docker 컨테이너로 배포하고, Streamlit Community Cloud는 기존 연결을 통해 `app.py`를 실행합니다. [Vercel 배포 안내](docs/vercel-deployment.md)
 
 ### Streamlit Community Cloud에 올리기
 
@@ -241,7 +241,7 @@ Dockerfile 없이도 동작하게 맞춰 두었습니다.
    JUSO_API_KEY = "..."    # 도로명주소 검색 API 승인키 (선택)
    ```
 
-예약 수집은 기존 GitHub Actions와 MongoDB를 그대로 사용합니다. 웹 설정·자동 반영·확인 방법은 [Streamlit 배포 안내](docs/streamlit-deployment.md)를 참고합니다.
+복지 데이터는 MongoDB에 저장합니다. 웹 설정·자동 반영·확인 방법은 [Streamlit 배포 안내](docs/streamlit-deployment.md)를 참고합니다.
 
 ## 9. 코드와 실행 방법
 
@@ -255,7 +255,7 @@ cp .env.example .env
 .venv/bin/python -m streamlit run app.py
 ```
 
-공공데이터포털에서 **중앙부처복지서비스와 지자체복지서비스를 각각 활용 신청**한 뒤 `DATA_GO_KR_KEY`를 설정합니다. Encoding/Decoding 키 모두 사용할 수 있습니다. 예약 수집이 실제 API를 조회하고, 운영 화면은 MongoDB에 저장한 자료를 읽습니다. 키나 DB 연결이 없을 때 샘플 화면으로 돌아가지 않습니다. `.env`는 Git·Vercel 업로드·Docker 빌드에서 제외합니다.
+공공데이터포털에서 **중앙부처복지서비스와 지자체복지서비스를 각각 활용 신청**한 뒤 `DATA_GO_KR_KEY`를 설정합니다. Encoding/Decoding 키 모두 사용할 수 있습니다. 수동 수집 작업이 실제 API를 조회하고, 운영 화면은 MongoDB에 저장한 자료를 읽습니다. 키나 DB 연결이 없을 때 샘플 화면으로 돌아가지 않습니다. `.env`는 Git·Vercel 업로드·Docker 빌드에서 제외합니다.
 
 팀원의 추가 승인 키는 `DATA_GO_KR_KEY_2`, `DATA_GO_KR_KEY_3`에 설정합니다. 같은 키를 중복 입력해도 호출 한도는 늘어나지 않습니다.
 
@@ -272,15 +272,15 @@ DB에는 다음 정보를 보관합니다.
 - **갱신 진행 정보**: 마지막 목록 확인 날짜, 추가·변경·삭제 건수, 미수집·재시도 상태
 - **호출 관리 정보**: 키별 일일 사용량과 중복 갱신 방지 잠금. API 키 원문은 DB에 저장하지 않음
 
-연결할 때는 Atlas의 앱 전용 연결 문자열을 `.env`의 `MONGODB_URI`에 넣고, `MONGODB_DATABASE=bokji_munteok`으로 설정합니다. 운영 환경에서는 `MONGODB_URI`를 **Streamlit 앱의 Secrets**와 예약 수집용 **GitHub Actions Secret**으로 관리합니다. 앱 계정 `bokji-app`은 이 DB의 읽기·쓰기 권한만 사용합니다. 비밀번호와 실제 연결 문자열은 README나 Git에 적지 않습니다.
+연결할 때는 Atlas의 앱 전용 연결 문자열을 `.env`의 `MONGODB_URI`에 넣고, `MONGODB_DATABASE=bokji_munteok`으로 설정합니다. 운영 환경에서는 `MONGODB_URI`를 **Vercel의 Production 환경변수**, **Streamlit 앱의 Secrets**, 수동 수집용 **GitHub Actions Secret**으로 관리합니다. 앱 계정 `bokji-app`은 이 DB의 읽기·쓰기 권한만 사용합니다. 비밀번호와 실제 연결 문자열은 README나 Git에 적지 않습니다.
 
 이 DB는 공개 복지서비스 자료를 저장하는 용도입니다. 복지 찾기·신청 준비 도우미에 입력한 이름, 연락처, 주소 등의 사용자 정보는 DB에 저장하지 않습니다. 컬렉션별 구성과 갱신 세부 기준은 [배포 안내의 API·MongoDB 설정](docs/streamlit-deployment.md#복지-데이터-apimongodb-설정)을 참고합니다.
 
-### 자동 갱신
+### 복지 데이터 수동 갱신
 
-**한국시간 00시·06시·12시·18시에 하루 네 번 자동 갱신합니다.** `.github/workflows/sync-welfare.yml`의 `Welfare Data Sync`가 전체 목록을 비교하고, 남은 호출 한도 안에서 변경된 자료와 미수집 상세를 받습니다. 같은 내용은 저장된 원문과 분석을 재사용합니다. 같은 6시간 구간에 작업을 다시 실행하면 완료한 목록 조회를 반복하지 않습니다. 하루 한도를 다 쓰면 다음날 예약 실행에서 다시 진행합니다.
+GitHub Actions의 [Welfare Data Sync](https://github.com/BOKJI-MUNTEOK/bokji-munteok/actions/workflows/sync-welfare.yml)에서 **Run workflow**를 누르고 `main`을 선택해 실행합니다. 정기 실행은 꺼져 있습니다. 수집 결과는 두 사이트에서 캐시 만료 후 확인할 수 있으며 재배포는 필요 없습니다.
 
-실행 결과는 [Welfare Data Sync](https://github.com/BOKJI-MUNTEOK/bokji-munteok/actions/workflows/sync-welfare.yml)에서 확인합니다. [GitHub 예약 실행](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)은 대기열에 따라 시작이 지연될 수 있으며, 공개 저장소에 60일간 활동이 없으면 자동 비활성화될 수 있습니다.
+전체 목록을 비교한 뒤 새 항목과 변경된 항목, 미수집 상세만 가져옵니다. 같은 6시간 구간에 재실행하면 완료한 목록 조회를 반복하지 않습니다. 일일 한도를 다 쓰면 다음 날부터 다시 실행할 수 있습니다.
 
 ### 화면 응답과 데이터 반영
 
@@ -301,9 +301,9 @@ DB에는 다음 정보를 보관합니다.
 
 Streamlit Community Cloud가 연결된 `main`의 변경을 자동으로 반영합니다. `.github/workflows/ci.yml`은 PR과 `main` 변경에서 전체 테스트를 실행합니다. **PR 테스트를 확인한 뒤 병합**하며, Streamlit의 자동 반영은 이 테스트 워크플로와 별도로 동작합니다.
 
-공공데이터 키 `DATA_GO_KR_KEY`, `DATA_GO_KR_KEY_2`, `DATA_GO_KR_KEY_3`와 `MONGODB_URI`는 GitHub Actions Secrets에서 예약 수집에 사용합니다. Streamlit 웹은 앱 Secrets의 `MONGODB_URI`로 저장 자료를 읽습니다. 값은 저장소에 넣지 않습니다.
+공공데이터 키 `DATA_GO_KR_KEY`, `DATA_GO_KR_KEY_2`, `DATA_GO_KR_KEY_3`와 `MONGODB_URI`는 GitHub Actions Secrets에서 수동 수집에 사용합니다. 웹 앱에는 MongoDB 연결 정보만 필수입니다.
 
-Vercel의 `main` 자동 배포는 중단했습니다. `.github/workflows/deploy-vercel.yml`은 수동 실행만 남기고, `vercel.json`의 `git.deploymentEnabled`도 `false`로 설정했습니다. 기존 Dockerfile과 수동 배포 절차는 [이전 Vercel 배포 안내](docs/vercel-deployment.md)에 보관합니다.
+`main`에 변경이 들어오면 GitHub Actions의 [Vercel Production Deployment](https://github.com/BOKJI-MUNTEOK/bokji-munteok/actions/workflows/deploy-vercel.yml)가 테스트를 거쳐 Vercel에 자동 배포합니다. 중복 배포를 막기 위해 Vercel 자체 Git 배포는 꺼 둡니다.
 
 ### 폴더
 
@@ -311,13 +311,13 @@ Vercel의 `main` 자동 배포는 중단했습니다. `.github/workflows/deploy-
 | --- | --- |
 | `app.py` | 기존 Streamlit 화면: 홈, 내 복지 찾기, 전체 서비스, 데이터 분석, 안내 |
 | `.streamlit/config.toml`, `packages.txt` | Streamlit 화면 설정과 Cloud의 Java 의존성 |
-| `Dockerfile`, `vercel.json` | 이전 Vercel Container 배포 설정 보관. Git 자동 배포는 꺼 둠 |
+| `Dockerfile`, `vercel.json` | Vercel Container 실행 환경과 서울 리전 설정 |
 | `.dockerignore`, `.vercelignore` | 인증 정보·환경 파일·로컬 개발 파일을 배포에서 제외 |
 | `.github/workflows/ci.yml` | PR·`main` 변경의 전체 테스트 |
-| `.github/workflows/deploy-vercel.yml` | 필요한 경우에만 직접 실행하는 이전 Vercel 수동 배포 |
-| `.github/workflows/sync-welfare.yml` | 한국시간 00·06·12·18시에 하루 네 번 MongoDB 데이터 갱신 |
+| `.github/workflows/deploy-vercel.yml` | `main` 변경 시 테스트 후 Vercel 자동 배포 |
+| `.github/workflows/sync-welfare.yml` | 직접 실행할 때만 MongoDB 데이터 갱신 |
 | `docs/streamlit-deployment.md` | 현재 배포 설정·비밀값·증분 갱신과 확인 방법 |
-| `docs/vercel-deployment.md` | 이전 Vercel 배포 기록과 수동 실행 절차 |
+| `docs/vercel-deployment.md` | Vercel 배포 설정과 확인 절차 |
 | `src/welfare_api.py` | 수집용 API 요청·키별 호출 예약·재시도, 웹용 저장 자료 읽기 |
 | `src/welfare_store.py` | MongoDB 목록·상세·분석 저장, 갱신 잠금, 일일 호출량 |
 | `src/welfare_sync.py` | 6시간 구간별 목록 비교, 추가·변경·삭제 반영, 일일 한도 내 상세 이어받기 |

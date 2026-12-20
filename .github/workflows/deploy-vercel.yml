@@ -1,7 +1,8 @@
-name: Vercel Manual Deployment
+name: Vercel Production Deployment
 
 on:
-  # 운영은 Streamlit Community Cloud에서 진행한다. Vercel은 수동 실행만 보관한다.
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -18,8 +19,9 @@ jobs:
     timeout-minutes: 20
     env:
       VERCEL_ORG_ID: team_GgjRlqNenzweNS52b6LUVU9c
-      VERCEL_PROJECT_ID: prj_gvNS8xrT81DY3TvGCFqof7d2A53q
+      VERCEL_PROJECT_ID: prj_dDtEDpBO6zvYHtuhT0OmKvuBLTgA
       VERCEL_TELEMETRY_DISABLED: '1'
+      PYTHONUTF8: '1'
     steps:
       - name: Check deployment token
         env:

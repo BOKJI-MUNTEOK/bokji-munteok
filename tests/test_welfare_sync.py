@@ -370,7 +370,7 @@ class TestMongoSync(unittest.TestCase):
         self.publish([self.local])
         api = WelfareAPI("mongodb://test")
         with patch("welfare_api.urllib.request.urlopen") as req, patch("welfare_sync.sync") as refresh:
-            with self.assertRaisesRegex(APIError, "자동 수집 대기"):
+            with self.assertRaisesRegex(APIError, "상세 정보가 아직 저장되지"):
                 api.detail(self.local)
             req.assert_not_called()
             refresh.assert_not_called()

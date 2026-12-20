@@ -67,7 +67,7 @@ class DataClient:
                 self.store.renew(self.owner)
             reserved = self.store.reserve_key(source, self.keys)
             if reserved is None:
-                raise QuotaExceeded(f"{label}의 오늘 사용 가능한 호출량을 모두 사용했습니다. 다음날 예약 갱신에서 이어서 수집합니다.")
+                raise QuotaExceeded(f"{label}의 오늘 사용 가능한 호출량을 모두 사용했습니다. 다음 날부터 수동 갱신을 실행하면 이어서 수집합니다.")
             key, day = reserved
             query = urllib.parse.urlencode({"serviceKey": key, **params})
             url = f"https://apis.data.go.kr/B554287/{base}/{detailed if detail else listing}?{query}"
@@ -161,5 +161,5 @@ class WelfareAPI:
         if service is None:
             raise APIError("공식 목록에서 삭제된 서비스입니다.")
         if not service.get("detail_loaded"):
-            raise APIError("이 서비스의 상세는 자동 수집 대기 중입니다. 매일 00·06·12·18시(한국시간) 예약 갱신에서 수집하며 저장 후 신청 안내와 점수가 표시됩니다.")
+            raise APIError("이 서비스의 상세 정보가 아직 저장되지 않았어요. 상세 정보가 저장되면 신청 안내와 점수가 표시됩니다.")
         return service

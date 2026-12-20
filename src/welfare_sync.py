@@ -1,4 +1,4 @@
-"""한국시간 00·06·12·18시 증분 수집. DB 잠금·일일 호출 예산·진행 지점으로 재개한다."""
+"""수동 실행하는 증분 수집. DB 잠금·일일 호출 예산·진행 지점으로 재개한다."""
 import os
 import time
 import uuid
@@ -60,7 +60,7 @@ def sync(database_url, keys, max_seconds=210, progress=None):
                             continue
                         if remaining <= 0:
                             label = "중앙부처" if source == "central" else "지자체"
-                            store.state(source, "quota", f"{label} 오늘 호출 한도에 도달했습니다. 다음날 예약 갱신에서 이어서 수집합니다.")
+                            store.state(source, "quota", f"{label} 오늘 호출 한도에 도달했습니다. 다음 날부터 수동 갱신을 실행하면 이어서 수집합니다.")
                             continue
                         worked = True
                         store.renew(owner)
@@ -110,7 +110,7 @@ def main(argv=None):
         return 1
     except Exception as exc:
         # 드라이버·네트워크 예외 본문에 인증 정보가 포함될 수 있다.
-        print(f"예약 갱신 중단: {type(exc).__name__}", flush=True)
+        print(f"데이터 갱신 중단: {type(exc).__name__}", flush=True)
         return 1
     print(json.dumps({"status": result["status"], "saved": result["saved"]}, ensure_ascii=False), flush=True)
     if result["status"] == "already_running":

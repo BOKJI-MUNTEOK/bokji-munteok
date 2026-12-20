@@ -195,7 +195,7 @@ def sync_status(state):
     for source, name in (("central", "중앙부처"), ("local", "지자체")):
         row = state["sources"][source]
         st.caption(f"{name} 분석 저장 {row['ready']:,}/{row['total']:,}건")
-    st.caption("매일 00·06·12·18시(한국시간)에 자동 갱신합니다. 저장된 자료를 표시하고 있어요.")
+    st.caption("마지막으로 저장한 자료예요. 최신 내용은 공식 안내에서 확인해 주세요.")
     sources = state["sources"]
     if all(all(key in row for key in ("added", "changed", "removed")) for row in sources.values()):
         added, changed, removed = (sum(row[key] for row in sources.values())
@@ -209,7 +209,7 @@ if CATALOG.get("sync"):
     with st.sidebar:
         sync_status(CATALOG["sync"])
 if not SV:
-    st.info("공식 복지서비스는 매일 00·06·12·18시(한국시간)에 자동 수집합니다. 첫 저장 완료 후 새로고침해 주세요.")
+    st.info("아직 저장된 복지서비스가 없어요. 첫 데이터 수집이 끝난 뒤 새로고침해 주세요.")
     st.stop()
 for warning in CATALOG["warnings"]:
     st.warning(warning)
@@ -877,9 +877,9 @@ def analysis():
         st.caption(f"공식 목록 {len(ROWS):,}건 전체의 저장된 상세 정보를 분석합니다.")
     else:
         st.caption(f"공식 목록 {len(ROWS):,}건 중 상세·분석이 저장된 {len(rows):,}건을 분석합니다. "
-                   "남은 자료는 일일 호출 한도 안에서 자동 수집합니다. 전체 복지서비스의 통계가 아닙니다.")
+                   "전체 복지서비스의 통계가 아닙니다.")
     if not rows:
-        st.info("상세 정보를 자동 수집하고 있어요. 저장되는 대로 문턱 점수 분석이 표시됩니다.")
+        st.info("아직 저장된 상세 정보가 없어요. 상세 정보가 저장되면 문턱 점수 분석이 표시됩니다.")
         st.page_link(ALL, label="전체 서비스 보기")
         return
     t1, t2, t3 = st.tabs(["요약", "점수 상세", "검증"], key="analysis_tab", on_change="rerun")

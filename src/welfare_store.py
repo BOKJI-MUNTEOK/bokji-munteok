@@ -221,7 +221,7 @@ class WelfareStore:
         meta = self.db.meta.find_one({"_id": "sync"})
         result = {"revision": meta["revision"], "running": meta["expires"] > time.time(), "sources": {}}
         for source, state in meta["sources"].items():
-            # 예약 작업의 로그에서만 사용한다. 웹 화면에서는 읽은 자료로 건수를 계산한다.
+            # 수집 작업의 로그에서만 사용한다. 웹 화면에서는 읽은 자료로 건수를 계산한다.
             counts = list(self.db.catalog.aggregate([
                 {"$match": {"source": source, "generation": state["generation"]}},
                 {"$lookup": {"from": self.db.details.name, "localField": "detail_ref",
@@ -237,14 +237,14 @@ class WelfareStore:
     def revision(self):
         meta = self.db.meta.find_one({"_id": "sync"}, {"revision": 1})
         if meta is None:
-            raise StoreError("저장된 복지 데이터가 아직 없어요. 첫 예약 갱신이 완료된 뒤 다시 확인해 주세요.")
+            raise StoreError("저장된 복지 데이터가 아직 없어요. 첫 데이터 수집이 완료된 뒤 다시 확인해 주세요.")
         return meta["revision"]
 
     def metadata(self):
         """웹에 필요한 자료 버전과 공개 갱신 상태만 읽는다. 잠금 정보는 내보내지 않는다."""
         meta = self.db.meta.find_one({"_id": "sync"}, {"revision": 1, "sources": 1})
         if meta is None:
-            raise StoreError("저장된 복지 데이터가 아직 없어요. 첫 예약 갱신이 완료된 뒤 다시 확인해 주세요.")
+            raise StoreError("저장된 복지 데이터가 아직 없어요. 첫 데이터 수집이 완료된 뒤 다시 확인해 주세요.")
         fields = initial_source()
         return {"revision": meta["revision"], "sources": {
             source: {k: v for k, v in state.items() if k in fields}

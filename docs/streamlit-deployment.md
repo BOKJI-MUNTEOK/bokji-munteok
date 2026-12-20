@@ -1,6 +1,6 @@
 # Streamlit Community Cloud 배포
 
-운영 주소는 [복지문턱](https://bokji-munteok.streamlit.app/)이며, [내 복지 찾기](https://bokji-munteok.streamlit.app/find)도 같은 앱에서 제공합니다. 기존 화면·문턱 점수식·가중치·신청서 기능을 유지하고 실행 환경을 Streamlit Community Cloud로 전환합니다. MongoDB Atlas와 GitHub Actions 예약 수집은 그대로 사용합니다.
+운영 주소는 [복지문턱](https://bokji-munteok.streamlit.app/)이며, [내 복지 찾기](https://bokji-munteok.streamlit.app/find)도 같은 앱에서 제공합니다. 기존 화면·문턱 점수식·가중치·신청서 기능을 유지하고 실행 환경을 Streamlit Community Cloud로 전환합니다. MongoDB Atlas와 GitHub Actions 수동 수집은 그대로 사용합니다.
 
 ## 앱 연결과 비밀값
 
@@ -36,12 +36,7 @@ Community Cloud는 연결된 저장소·브랜치의 변경을 자동 반영합�
 
 `.github/workflows/ci.yml`의 `Tests`가 PR과 `main` 변경에서 Python 3.12로 전체 테스트를 실행합니다. **PR 테스트 성공을 확인하고 병합합니다.** Streamlit 자동 반영과 GitHub 테스트는 별도이므로, `main` 테스트가 배포를 막아 주는 구조로 설명하지 않습니다. 테스트에는 실제 DB·공공데이터·유료 AI 키를 제공하지 않습니다.
 
-Vercel 자동 배포는 다음 두 곳에서 중단합니다.
-
-- `.github/workflows/deploy-vercel.yml`: `push` 실행을 제거하고 `workflow_dispatch`만 유지
-- `vercel.json`: `git.deploymentEnabled: false`로 모든 브랜치의 Git 연동 자동 배포 중단
-
-수동 Vercel 배포는 별도 실행이 필요합니다. 기존 주소와 설정은 [이전 Vercel 배포 기록](vercel-deployment.md)에 보관합니다. [Vercel Git 자동 배포 설정](https://vercel.com/docs/project-configuration/git-configuration#turning-off-all-automatic-deployments)
+Vercel은 별도의 [배포 워크플로](vercel-deployment.md)를 사용합니다. 두 사이트에서 같은 MongoDB의 저장 자료를 읽습니다.
 
 ## 복지 데이터 API·MongoDB 설정
 
@@ -51,7 +46,7 @@ Vercel 자동 배포는 다음 두 곳에서 중단합니다.
 - Streamlit Secrets: `MONGODB_URI`, `MONGODB_DATABASE`
 - GitHub Actions Secrets: `MONGODB_URI`, `DATA_GO_KR_KEY`, `DATA_GO_KR_KEY_2`, `DATA_GO_KR_KEY_3`
 
-예약 수집용 키마다 중앙부처·지자체 API 활용 승인이 모두 필요합니다. Encoding/Decoding 키를 지원하며 중복 키는 합칩니다. 비밀번호·연결 문자열·키 원문은 코드와 로그에 기록하지 않습니다. 이용자가 입력한 이름·연락처·주소도 이 DB에 저장하지 않습니다.
+수동 수집용 키마다 중앙부처·지자체 API 활용 승인이 모두 필요합니다. Encoding/Decoding 키를 지원하며 중복 키는 합칩니다. 비밀번호·연결 문자열·키 원문은 코드와 로그에 기록하지 않습니다. 이용자가 입력한 이름·연락처·주소도 이 DB에 저장하지 않습니다.
 
 | 컬렉션 | 저장 내용 |
 | --- | --- |
@@ -61,9 +56,9 @@ Vercel 자동 배포는 다음 두 곳에서 중단합니다.
 | `quota` | 한국 날짜·API 종류·키 해시별 사용량과 당일 중지 여부 |
 | `retries` | 실패한 상세의 재시도 대기 시각 |
 
-## 하루 네 번 수집과 변경 반영
+## 수동 수집과 변경 반영
 
-`Welfare Data Sync`는 **한국시간 00시·06시·12시·18시**에 GitHub Actions에서 실행됩니다. UTC cron은 `0 3,9,15,21 * * *`입니다. 개인 PC나 웹 접속 여부와 관계없이 동작하고, 웹을 재배포하거나 데이터 커밋을 만들지 않습니다. 실행 이력과 수동 재개는 [예약 수집 워크플로](https://github.com/BOKJI-MUNTEOK/bokji-munteok/actions/workflows/sync-welfare.yml)에서 확인합니다.
+GitHub Actions에서 [Welfare Data Sync](https://github.com/BOKJI-MUNTEOK/bokji-munteok/actions/workflows/sync-welfare.yml) → **Run workflow** → `main`을 선택해 실행합니다. 예약 실행은 꺼져 있습니다. 수집 결과는 DB에 저장되며 웹 재배포 없이 반영됩니다.
 
 1. **목록 비교**: 두 API의 전체 페이지를 정상 수신한 뒤 서비스 ID와 목록 해시를 비교합니다. 조회수는 제외하고 지자체 수정일 `lastModYmd` 등 나머지 목록 필드를 비교합니다.
 2. **추가·변경**: 새 항목·목록이 바뀐 항목·아직 받지 못한 상세만 API에서 조회하고 분석해 저장합니다.
@@ -72,9 +67,7 @@ Vercel 자동 배포는 다음 두 곳에서 중단합니다.
 
 전체 목록 확인 호출은 변경 여부를 알아내기 위해 계속 필요합니다. 목록이나 수정일에 나타나지 않는 상세 본문만의 변경은 감지하지 못합니다. 페이지 수신·DB 저장이 실패하면 마지막 정상 목록을 유지하고, 미완료 상세는 다음 실행에서 이어받습니다.
 
-세 승인 키의 일일 예산은 중앙 합계 최대 300회·지자체 합계 최대 3,000회이며 목록·상세·재시도를 모두 포함합니다. 네 번의 실행이 같은 예산을 공유하고 한국시간 자정에 초기화합니다. 제공기관의 한도 오류가 먼저 발생하면 해당 키를 그날 중지합니다. 같은 6시간 구간 재실행은 완료된 목록 확인을 반복하지 않습니다. Actions 동시 실행 제한과 DB 임대 잠금으로 중복 작업을 막습니다.
-
-GitHub의 예약 실행은 대기열로 지연되거나 누락될 수 있고, 공개 저장소가 60일 동안 비활성 상태이면 예약 워크플로가 비활성화될 수 있습니다. [공식 예약 실행 제약](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
+세 승인 키의 일일 예산은 중앙 합계 최대 300회·지자체 합계 최대 3,000회이며 목록·상세·재시도를 모두 포함합니다. 같은 날 실행한 작업이 같은 예산을 공유하고 한국시간 자정에 초기화합니다. 제공기관의 한도 오류가 먼저 발생하면 해당 키를 그날 중지합니다. 같은 6시간 구간 재실행은 완료된 목록 확인을 반복하지 않습니다. Actions 동시 실행 제한과 DB 임대 잠금으로 중복 작업을 막습니다.
 
 ## 웹에서 기존 분석 재사용
 
@@ -92,6 +85,6 @@ GitHub의 예약 실행은 대기열로 지연되거나 누락될 수 있고, �
 - `/_stcore/health`와 함께 실제 화면·WebSocket 실행에서 DB 자료가 표시되는지 확인합니다. health 응답만으로 전체 앱 동작이 검증되지는 않습니다.
 - 홈·내 복지 찾기·전체 서비스·데이터 분석을 열고 가중치, 상세 안내, 다운로드를 확인합니다.
 - HWP·HWPX·PDF 서식 작성과 AI·주소 기능은 필요한 의존성과 선택 키를 등록한 환경에서 각각 확인합니다.
-- 예약 수집 로그의 추가·변경·삭제 건수와 다음 웹 실행의 표시 건수를 확인합니다. 변경 없는 수집 때문에 분석 버전이 바뀌지 않는지도 확인합니다.
+- 수동 수집 로그의 추가·변경·삭제 건수와 다음 웹 실행의 표시 건수를 확인합니다. 변경 없는 수집 때문에 분석 버전이 바뀌지 않는지도 확인합니다.
 
 Streamlit의 서버 메모리와 실행 자원은 유한합니다. 이 변경은 불필요한 원문 분석을 줄이는 것이며, 모든 접속량에서 자원 한도를 넘지 않는다고 보장하지는 않습니다.
